@@ -1,0 +1,79 @@
+:root {
+  --bg: #eef0f4;
+  --panel: #ffffff;
+  --border: #d5d9e2;
+  --text: #1d2330;
+  --muted: #667085;
+  --accent: #2c4a8a;
+  --accent-soft: #e4ebf8;
+  --danger: #b42318;
+  --ok: #1f7a4d;
+  --hint: rgba(64, 120, 230, 0.16);
+  --hint-hover: rgba(64, 120, 230, 0.32);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #213a6f;
+}
+
+button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+button.icon {
+  padding: 4px 7px;
+}
+
+input,
+select {
+  font: inherit;
+}
