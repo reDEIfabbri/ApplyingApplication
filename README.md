@@ -12,10 +12,13 @@ your computer under *Assets*:
 
 | System | File to download |
 |---|---|
-| Windows | `…_x64-setup.exe` (or the `.msi`) |
-| macOS (Apple M1/M2/M3…) | `…_aarch64.dmg` |
-| macOS (older Intel Macs) | `…_x64.dmg` |
-| Linux | `…_amd64.AppImage` (any distro) or `…_amd64.deb` (Ubuntu/Debian) |
+| Windows | `ApplicationAssembler_<version>_Windows_x64-setup.exe` (or the `.msi`) |
+| macOS, Apple chip (M1/M2/M3…) | `ApplicationAssembler_<version>_macOS_Apple-Silicon.dmg` |
+| macOS, older Intel Macs | `ApplicationAssembler_<version>_macOS_Intel.dmg` |
+| Linux | `ApplicationAssembler_<version>_Linux_x64.AppImage` (any distro) or `….deb` (Ubuntu/Debian) |
+
+Not sure which Mac you have? Apple menu → *About This Mac*: "Chip: Apple M…" means
+Apple chip, "Processor: Intel" means Intel.
 
 The app is not code-signed yet, so the first start shows a warning: on Windows
 click *More info → Run anyway*; on macOS right-click the app → *Open*.
