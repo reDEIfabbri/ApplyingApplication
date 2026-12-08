@@ -1,4 +1,4 @@
-# Builds installers for Windows, macOS and Linux and attaches them to a draft
+# Builds installers for Windows, macOS and Linux and publishes them as a
 # GitHub release. Run it by pushing a tag like `v0.1.0`, or manually from the
 # Actions tab.
 name: Release
@@ -70,6 +70,7 @@ jobs:
           tagName: v__VERSION__
           releaseName: 'Application Assembler v__VERSION__'
           releaseBody: 'Download the installer for your system from the assets below.'
-          releaseDraft: true
+          # Published right away so the README's "latest release" link always points to it.
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

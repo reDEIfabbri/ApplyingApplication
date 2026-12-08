@@ -5,6 +5,21 @@ a scanned signature, attaching proof documents, and exporting everything as one
 A4 PDF ready to e-mail. Everything runs locally and offline; nothing is saved
 between sessions. See [SPEC.md](SPEC.md) for the full specification.
 
+## Download
+
+**[⬇ Download the latest version](../../releases/latest)** – pick the file for
+your computer under *Assets*:
+
+| System | File to download |
+|---|---|
+| Windows | `…_x64-setup.exe` (or the `.msi`) |
+| macOS (Apple M1/M2/M3…) | `…_aarch64.dmg` |
+| macOS (older Intel Macs) | `…_x64.dmg` |
+| Linux | `…_amd64.AppImage` (any distro) or `…_amd64.deb` (Ubuntu/Debian) |
+
+The app is not code-signed yet, so the first start shows a warning: on Windows
+click *More info → Run anyway*; on macOS right-click the app → *Open*.
+
 ## Using the app
 
 1. **Open the form** – drop the application form PDF onto the window (or click
@@ -48,7 +63,7 @@ dotted-line detection against real forms.
 
 Releases for Windows, macOS and Linux are built by GitHub Actions
 ([.github/workflows/release.yml](.github/workflows/release.yml)) when a tag like
-`v0.1.0` is pushed; the installers are attached to a draft release.
+`v0.1.0` is pushed; the installers are published as a release (see [Download](#download)).
 
 ### Project layout
 
