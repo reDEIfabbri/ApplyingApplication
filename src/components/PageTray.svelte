@@ -140,7 +140,7 @@
   }
   h3 {
     margin: 2px 0 10px;
-    font-size: 14px;
+    font-size: 16px;
   }
   ol {
     list-style: none;
@@ -155,13 +155,13 @@
     gap: 8px;
     padding: 6px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     background: #fff;
     cursor: grab;
     position: relative;
   }
   li.form {
-    background: #f6f8fc;
+    background: #f3e7d6;
     cursor: default;
   }
   li.dragging {

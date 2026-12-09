@@ -64,9 +64,9 @@
     margin: 48px auto;
     width: min(520px, 90%);
     padding: 48px 32px;
-    border: 2px dashed #b9c2d6;
-    border-radius: 14px;
-    background: #fff;
+    border: 2px dashed var(--tan);
+    border-radius: 50px;
+    background: var(--panel);
     text-align: center;
     cursor: pointer;
   }

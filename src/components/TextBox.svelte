@@ -1,9 +1,10 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { app } from '../lib/app.svelte';
-  import { formatHungarianDate, todayIso } from '../lib/dates';
+  import { datePartText, formatHungarianDate, todayIso } from '../lib/dates';
   import { drag } from '../lib/drag';
   import { FORM_FONT_FAMILY } from '../lib/font';
+  import { NUMBER_CHARS, sanitizeNumber } from '../lib/formData';
   import { t } from '../lib/i18n.svelte';
   import { layoutText, PAD_X, PAD_Y, singleLineBoxHeight, LINE_HEIGHT } from '../lib/textLayout';
   import type { TextOverlay } from '../lib/types';
@@ -18,6 +19,13 @@
   let editing = $state(false);
   let datePicker = $state(false);
   let dateValue = $state(todayIso());
+  // Birth dates and split dates ("……év……hónap……nap") have no place prefix.
+  const withPlace = $derived(!o.noPlace && !o.dateGroup);
+  const datePreview = $derived(
+    o.dateGroup
+      ? (['year', 'month', 'day'] as const).map((p) => datePartText(dateValue, p)).join(' · ')
+      : formatHungarianDate(dateValue, withPlace ? app.place : ''),
+  );
 
   const layout = $derived(app.metrics ? layoutText(o.text, o.w, o.h, o.fontSize, app.metrics) : null);
   const selected = $derived(app.selectedId === o.id);
@@ -33,7 +41,10 @@
   async function startEditing() {
     editing = true;
     app.selectedId = o.id;
-    if (o.date && !o.text) datePicker = true;
+    if (o.date && !o.text) {
+      if (o.isoDate) dateValue = o.isoDate;
+      datePicker = true;
+    }
     await tick();
     textarea?.focus();
     textarea?.setSelectionRange(o.text.length, o.text.length);
@@ -45,6 +56,7 @@
 
   function onBlur(e: FocusEvent) {
     if (inside(e.relatedTarget)) return; // e.g. moving into the date picker
+    if (o.numeric) o.text = sanitizeNumber(o.text).trim();
     editing = false;
     datePicker = false;
     app.finishText(o.id);
@@ -106,8 +118,32 @@
     );
   }
 
+  // ----- number fields: only digits and number punctuation can be entered -----
+  function onBeforeInput(e: InputEvent) {
+    if (o.numeric && e.data && [...e.data].some((ch) => !NUMBER_CHARS.test(ch))) e.preventDefault();
+  }
+
+  function onPaste(e: ClipboardEvent) {
+    if (!o.numeric || !textarea) return;
+    e.preventDefault();
+    const clean = sanitizeNumber(e.clipboardData?.getData('text/plain') ?? '');
+    textarea.setRangeText(clean, textarea.selectionStart, textarea.selectionEnd, 'end');
+    o.text = textarea.value;
+  }
+
+  function toggleNumeric() {
+    o.numeric = !o.numeric;
+    if (o.numeric) o.text = sanitizeNumber(o.text);
+    app.commit();
+    textarea?.focus();
+  }
+
   function insertDate() {
-    o.text = formatHungarianDate(dateValue, app.place);
+    if (o.dateGroup) app.fillDateGroup(o.dateGroup, dateValue);
+    else {
+      o.text = formatHungarianDate(dateValue, withPlace ? app.place : '');
+      o.isoDate = dateValue;
+    }
     datePicker = false;
     textarea?.focus();
   }
@@ -120,6 +156,7 @@
   class:selected
   class:editing
   class:empty={!o.text}
+  class:numeric={o.numeric}
   style="left:{o.x * zoom}px;top:{o.y * zoom}px;width:{o.w * zoom}px;height:{o.h * zoom}px;color:{o.color};font-family:{FORM_FONT_FAMILY}"
   onpointerdown={(e) => {
     e.stopPropagation();
@@ -135,6 +172,9 @@
         bind:this={textarea}
         bind:value={o.text}
         spellcheck="false"
+        inputmode={o.numeric ? 'decimal' : undefined}
+        onbeforeinput={onBeforeInput}
+        onpaste={onPaste}
         style="font-size:{layout.fontSize * zoom}px;line-height:{layout.lineHeight * zoom}px;padding:{PAD_Y * zoom}px {PAD_X * zoom}px"
         onblur={onBlur}
         onkeydown={onKeydown}
@@ -162,6 +202,18 @@
       }}
       onclick={() => app.remove(o.id)}>✕</button
     >
+    <button
+      class="typebtn"
+      class:on={o.numeric}
+      style="right:{o.date ? 46 : 24}px"
+      title={o.numeric ? t('toText') : t('toNumber')}
+      tabindex="-1"
+      onpointerdown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onclick={toggleNumeric}>{o.numeric ? '123' : 'Abc'}</button
+    >
     {#if o.date}
       <button
         class="datebtn"
@@ -180,8 +232,10 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="datepop" onpointerdown={(e) => e.stopPropagation()}>
       <input type="date" bind:value={dateValue} onblur={onBlur} />
-      <input type="text" placeholder={t('place')} bind:value={app.place} onblur={onBlur} />
-      <span class="preview">{formatHungarianDate(dateValue, app.place)}</span>
+      {#if withPlace}
+        <input type="text" placeholder={t('place')} bind:value={app.place} onblur={onBlur} />
+      {/if}
+      <span class="preview">{datePreview}</span>
       <button class="primary" onclick={insertDate} onblur={onBlur}>{t('insert')}</button>
     </div>
   {/if}
@@ -195,12 +249,12 @@
   }
   .tbox:hover,
   .tbox.empty {
-    outline: 1px dashed rgba(44, 74, 138, 0.45);
+    outline: 1px dashed rgba(194, 62, 29, 0.45);
   }
   .tbox.selected,
   .tbox.editing {
     outline: 1px solid var(--accent);
-    background: rgba(228, 235, 248, 0.35);
+    background: rgba(248, 225, 212, 0.35);
   }
   .line {
     position: absolute;
@@ -255,7 +309,8 @@
     cursor: nwse-resize;
   }
   .del,
-  .datebtn {
+  .datebtn,
+  .typebtn {
     position: absolute;
     top: -24px;
     padding: 0;
@@ -272,6 +327,25 @@
   }
   .datebtn {
     right: 22px;
+  }
+  .typebtn {
+    width: auto;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .typebtn.on {
+    color: #b06000;
+    border-color: #d08700;
+  }
+  .tbox.numeric:hover,
+  .tbox.numeric.empty {
+    outline-color: rgba(208, 135, 0, 0.7);
+  }
+  .tbox.numeric.selected,
+  .tbox.numeric.editing {
+    outline-color: #d08700;
+    background: rgba(255, 236, 200, 0.35);
   }
   .datepop {
     position: absolute;

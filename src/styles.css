@@ -1,19 +1,71 @@
+/* Theme: Collegium Seraphicum (seraphicum.hu) – cream paper, brick red, warm browns. */
+@font-face {
+  font-family: 'Oswald';
+  src: url('./assets/fonts/Oswald-VariableFont_wght.ttf') format('truetype');
+  font-weight: 200 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Libel Suit';
+  src: url('./assets/fonts/LibelSuit-Regular.otf') format('opentype');
+  font-display: block;
+}
+
 :root {
-  --bg: #eef0f4;
-  --panel: #ffffff;
-  --border: #d5d9e2;
-  --text: #1d2330;
-  --muted: #667085;
-  --accent: #2c4a8a;
-  --accent-soft: #e4ebf8;
+  --bg: #f6efe1; /* site background */
+  --panel: #fbf7ee;
+  --border: #e5d0be;
+  --text: #2e231d;
+  --muted: #7a6858;
+  --brown: #5c4034; /* site links */
+  --taupe: #9f8c76; /* site navbar */
+  --tan: #bc9675;
+  --accent: #c23e1d; /* site brick red */
+  --accent-dark: #9e3016;
+  --accent-soft: #f8e1d4;
   --danger: #b42318;
   --ok: #1f7a4d;
   --hint: rgba(64, 120, 230, 0.16);
   --hint-hover: rgba(64, 120, 230, 0.32);
+  --radius: 15px;
+  /* Like the site: Libel Suit for titles and headings, Oswald for buttons and small headings. */
+  --title-font: 'Libel Suit', ui-rounded, 'Arial Rounded MT Bold', sans-serif;
+  --heading-font: 'Oswald', 'Arial Narrow', sans-serif;
+  accent-color: var(--accent);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, sans-serif;
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
+}
+
+h1,
+h2 {
+  font-family: var(--title-font);
+  font-weight: normal;
+  color: var(--brown);
+}
+
+h3 {
+  font-family: var(--heading-font);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--brown);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(253, 235, 199, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(194, 62, 29, 0.57);
+  border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
 }
 
 * {
@@ -32,8 +84,8 @@ button {
   font: inherit;
   color: inherit;
   border: 1px solid var(--border);
-  background: var(--panel);
-  border-radius: 6px;
+  background: #fff;
+  border-radius: 8px;
   padding: 6px 10px;
   cursor: pointer;
   display: inline-flex;
@@ -55,11 +107,16 @@ button.primary {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
-  font-weight: 600;
+  font-family: var(--heading-font);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  border-radius: var(--radius);
+  padding: 6px 16px;
 }
 
 button.primary:hover:not(:disabled) {
-  background: #213a6f;
+  background: var(--accent-dark);
 }
 
 button.active {

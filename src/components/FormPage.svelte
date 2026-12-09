@@ -16,7 +16,8 @@
   const size = $derived(viewportSize(app.formPages[index]));
   const zoom = $derived(app.zoom);
   const mine = $derived(app.overlays.filter((o) => o.page === index));
-  const hints = $derived(app.tool === 'text' && app.showHints ? app.freeHints(index) : []);
+  const typing = $derived(app.tool === 'text' || app.tool === 'number');
+  const hints = $derived(typing && app.showHints ? app.freeHints(index) : []);
 
   // ---------- rendering (debounced while zooming) ----------
   let renderTask: { cancel(): void } | null = null;
@@ -57,13 +58,14 @@
     if (e.button !== 0 || e.target !== layer) return;
     const p = point(e);
     app.selectedId = null;
-    if (app.tool === 'text') {
+    if (app.tool === 'text' || app.tool === 'number') {
       e.preventDefault();
       (document.activeElement as HTMLElement | null)?.blur();
       app.addTextAt(index, p.x, p.y);
     } else if (app.tool === 'x') {
       app.add({ id: newId('x'), kind: 'x', page: index, x: p.x, y: p.y, size: X_SIZE, color: app.color });
-    } else if (app.tool === 'underline') {
+    } else if (app.tool === 'underline' || app.tool === 'strike') {
+      const strike = app.tool === 'strike';
       e.preventDefault();
       draft = { x1: p.x, x2: p.x, y: p.y };
       drag(
@@ -77,8 +79,8 @@
           if (!d || Math.abs(d.x2 - d.x1) < 4) return;
           const x1 = Math.max(0, Math.min(d.x1, d.x2));
           const x2 = Math.min(size.width, Math.max(d.x1, d.x2));
-          const y = app.underlineY(index, x1, x2, d.y);
-          app.add({ id: newId('u'), kind: 'underline', page: index, x1, x2, y, color: app.color });
+          const y = app.underlineY(index, x1, x2, d.y, strike);
+          app.add({ id: newId('u'), kind: 'underline', page: index, x1, x2, y, color: app.color, ...(strike ? { strike } : {}) });
         },
       );
     }
@@ -153,8 +155,12 @@
       <button
         class="hint"
         class:date={h.date}
+        class:numeric={h.numeric || app.tool === 'number'}
         tabindex="-1"
-        style="left:{h.x * zoom}px;top:{(h.y - h.fontSize * 0.9) * zoom}px;width:{h.w * zoom}px;height:{h.fontSize * 1.1 * zoom}px"
+        class:cell={!!h.box}
+        style={h.box
+          ? `left:${h.box.x * zoom}px;top:${h.box.y * zoom}px;width:${h.box.w * zoom}px;height:${h.box.h * zoom}px`
+          : `left:${h.x * zoom}px;top:${(h.y - h.fontSize * 0.9) * zoom}px;width:${h.w * zoom}px;height:${h.fontSize * 1.1 * zoom}px`}
         onpointerdown={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -242,11 +248,13 @@
     position: absolute;
     inset: 0;
   }
-  .layer.tool-text {
+  .layer.tool-text,
+  .layer.tool-number {
     cursor: text;
   }
   .layer.tool-x,
-  .layer.tool-underline {
+  .layer.tool-underline,
+  .layer.tool-strike {
     cursor: crosshair;
   }
   .hint {
@@ -262,6 +270,12 @@
   }
   .hint.date {
     background: rgba(46, 155, 95, 0.18);
+  }
+  .hint.numeric {
+    background: rgba(230, 140, 20, 0.2);
+  }
+  .hint.numeric:hover {
+    background: rgba(230, 140, 20, 0.38);
   }
   .mark {
     position: absolute;

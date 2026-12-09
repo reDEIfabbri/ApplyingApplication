@@ -6,6 +6,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/types/src/display/api';
 import type { PageGeom } from './types';
 import { textRunsFromItems, type TextRun } from './detect';
+import { extractSegments, findCells, type Cell, type OpCodes } from './tables';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -63,4 +64,11 @@ export function renderPage(
 export async function textRuns(page: PDFPageProxy): Promise<TextRun[]> {
   const content = await page.getTextContent();
   return textRunsFromItems(content.items as Parameters<typeof textRunsFromItems>[0], page.getViewport({ scale: 1 }).transform);
+}
+
+/** Table cells drawn on a page (viewport space, scale 1). */
+export async function tableCells(page: PDFPageProxy): Promise<Cell[]> {
+  const ops = await page.getOperatorList();
+  const { h, v } = extractSegments(ops.fnArray, ops.argsArray, page.getViewport({ scale: 1 }).transform, pdfjs.OPS as unknown as OpCodes);
+  return findCells(h, v);
 }

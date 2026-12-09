@@ -23,7 +23,7 @@ All app logic lives in the **TypeScript frontend**. The native shell only provid
 * **Frontend:** TypeScript + Vite + **Svelte 5**. Keep dependencies minimal.
 * **PDF Rendering (preview):** **pdf.js** (`pdfjs-dist`), bundled, renders form and proof pages to canvas.
 * **PDF Export:** **pdf-lib** (+ `@pdf-lib/fontkit` for embedding the TTF font) to:
-  * Draw overlays (text, X marks, underlines, signature image) onto the original form PDF.
+  * Draw overlays (text, X marks, underlines, strikethroughs, signature image) onto the original form PDF.
   * Place images and non-A4 PDF pages onto A4 pages (`embedPage` for vector pages, so they are not rasterized), rotate pages, and merge everything into one PDF.
 * **Image Processing:** Browser canvas APIs (`createImageBitmap`, `OffscreenCanvas`/`canvas.toBlob('image/jpeg', 0.75)`) for decoding (incl. WebP), **applying EXIF orientation** of phone photos, downscaling, JPEG encoding, and signature background removal.
 * **Coordinate Model:** All overlay positions are stored in **PDF page coordinates (points)**, not screen pixels. Preview and export use the same coordinates, so what the user sees is exactly what gets written.
@@ -38,17 +38,22 @@ All app logic lives in the **TypeScript frontend**. The native shell only provid
 * The first PDF loaded (or one explicitly marked via a toggle) is treated as the **Application Form**. All other files are **Proof Documents** and are never edited.
 
 ### 3.2. Form Filling Tools
-The form is rendered page by page in the main workspace. The user fills it in with three tools that work **anywhere on the page**:
+The form is rendered page by page in the main workspace. The user fills it in with five tools that work **anywhere on the page**:
 
 | Tool | Interaction | Purpose |
 |---|---|---|
 | **Text** | Click to place a text box; type. Drag to move, drag corner to resize. Text wraps inside the box; font size auto-shrinks if the text does not fit. | Dotted-line fields, multi-line free-text answers |
+| **Number** | Like Text, but only digits and `+ - . , /` can be typed. Lines whose label/unit asks for a number ("… fő", "… forint", "átlaga:") become number fields automatically; a toggle switches a box between text and number. | Counts, income, averages, phone numbers |
 | **X mark** | Click to place an "X"; click again to remove. | Checkboxes (☐), Igen/Nem, religion options, etc. |
 | **Underline** | Drag horizontally across a word/phrase. | "A megfelelő aláhúzandó!" choices (e.g. *Államilag finanszírozott / költségtérítéses*, *egész tanév / első félév / második félév*) |
+| **Strikethrough** | Drag horizontally across a word/phrase; the line snaps to the middle of the printed letters. | "A nem kívánt rész törlendő" choices |
 
 * Every placed element can be selected, moved, and deleted. Undo/redo is supported.
 * Default text size and color match the form (e.g. 12 pt, dark blue or black, user-selectable).
 * **Optional assist: Fill-line detection.** Extract runs of `.`, `…` (U+2026), `_`, and `-` from the PDF's text layer, including mixed runs such as `…….…..….`, and show subtle clickable hints over them. Clicking a hint creates a text box aligned to that line. This is a convenience only. Manual placement must always work.
+* **Optional assist: Table cell detection.** Table borders are read from the PDF's vector graphics (stroked lines and thin filled rectangles), and cells are the smallest closed rectangles between them. **Empty cells** become text fields (aligned with the label in the same row; tall cells become multi-line boxes). **Unit-only cells** ("Ft", "fő", "óra", "perc", …) get a number field in front of each unit; so does a unit on its own line inside another cell (e.g. "fő" under "□ Igen □ Nem"). A full-width row that only holds a label ending in ":" (e.g. "Mellékletek száma:") gets a field after the label. Other content (e.g. "□ Igen □ Nem") is left alone. The label of a cell field is the text of the cell to its left, or of a header cell above.
+
+* **Optional assist: Label lines.** Outside tables, a short line at the left margin that ends in ":" and is followed by empty space (e.g. "Mellékletek száma:") gets a field after the colon.
 
 ### 3.3. Signature Overlay
 * The user signs on paper once, scans or photographs the signature, and drops the image (`.png`, `.jpg`, `.jpeg`, `.webp`) onto the form preview.
@@ -83,9 +88,16 @@ Applied to every raster image during export (photos/scans of proofs, signature):
 ### 4.1. Smart Date Field
 * When fill-line detection finds a line preceded by a date label (`Kelt:`, `Kelt.:`, `Dátum:`, `Date:`), the created box offers a **calendar picker**.
 * Output uses Hungarian format with an optional place prefix, e.g. `Pécs, 2026. június 10.` The place is typed once per session.
+* **Birth dates** (`Születési ideje:`, `Születési dátum:`, also in table cells) get the picker without the place prefix.
+* **Split date lines** (`………..év……………hónap…………nap`): the three blanks form one date; picking a date in any of them fills all three (`2026` / `június` / `9`). `form-fields.json` records each part with `datePart` and the shared `isoDate`.
+* Not yet supported: digit-template dates such as `202_.__.__.`.
 
 ### 4.2. Automatic White-Background Removal for Signatures
 * One-click (or automatic) threshold filter that turns near-white pixels **transparent** and boosts ink contrast, so the signature sits naturally over the dotted line without a white rectangle.
+
+### 3.7. Machine-Readable Field Data
+* The exported PDF embeds `form-fields.json` (PDF file attachment) listing every filled field with its **type** (`text` / `number` / `date`), detected **label**, **value**, parsed **number** / **ISO date**, page and position, plus X marks, underlines and strikethroughs with the printed text next to / under them, and signature positions.
+* Purpose: submissions can be processed automatically without OCR or guessing.
 
 ### 4.3. Same-Value Linking
 * The user can link two text boxes so they share a value (e.g. *Jelentkező neve* and *Alulírott ……* in the declaration paragraph).
@@ -96,14 +108,14 @@ Applied to every raster image during export (photos/scans of proofs, signature):
 * **DOCX (or any non-PDF) form input / rendering.** Users convert forms to PDF themselves.
 * **Saving data between sessions or years** (profiles, remembered fields, saved signatures).
 * **Preserving digital signatures** on proof PDFs. Merging will invalidate them. This is acceptable because institutions provide ink-signed versions, and authenticity can be verified with the issuing university.
-* **Recognizing form-specific input types** (checkbox fonts, underline-choice text, etc.). The generic X-mark and underline tools cover these.
+* **Recognizing form-specific input types** (checkbox fonts, underline-choice text, etc.). The generic X-mark, underline and strikethrough tools cover these.
 * Cropping, deskewing, or perspective correction of photographed documents.
 
 ---
 
 ## 6. User Flow
 1. **Load Form:** User drops the dormitory's application form (`.pdf`) into the app.
-2. **Fill Visually:** User clicks on the page to add text, X marks, and underlines.
+2. **Fill Visually:** User clicks on the page to add text, X marks, underlines and strikethroughs.
 3. **Sign:** User drops a scan or photo of their ink signature onto the signature line and positions/resizes it.
 4. **Attach Proofs:** User drops income certificates, enrollment certificates, and scanned photos into the page tray and drags them into the required order, rotating or removing pages as needed.
 5. **Export:** User clicks **"Generate Application PDF"**, picks a save location, and checks the file size before emailing it.

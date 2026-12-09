@@ -1,17 +1,24 @@
 // Application state and actions. Nothing is persisted between sessions (SPEC §1 "Stateless").
 
-import { detectFillLines, type TextRun } from './detect';
+import { detectFillLines, detectLabelLines, type TextRun } from './detect';
+import { datePartText } from './dates';
 import { buildApplicationPdf, canEditPdf, type OutputPage, type PreparedSignature } from './exportPdf';
 import { loadFormFont } from './font';
 import { viewportSize, TARGET_DPI } from './geometry';
 import { formatSize, t } from './i18n.svelte';
 import { canvasToBytes, decodeImage, loadSignatureCanvas, prepareProofImage, prepareSignature, type PreparedImage } from './images';
-import { openPdf, pageGeom, PasswordProtectedError, renderPage, textRuns, type PDFDocumentProxy } from './pdfjs';
+import { openPdf, pageGeom, PasswordProtectedError, renderPage, tableCells, textRuns, type PDFDocumentProxy } from './pdfjs';
+import { cellHints } from './tables';
+import { buildFormData, FORM_DATA_FILENAME } from './formData';
 import { saveFile } from './save';
 import { firstBaselineOffset, PAD_X, singleLineBoxHeight, type FontMetrics } from './textLayout';
 import type { FillHint, Overlay, PageGeom, ProofPage, ProofSource, SignatureAsset, TextOverlay } from './types';
 
-export type Tool = 'text' | 'x' | 'underline';
+/** `number` creates number-only text boxes. */
+/** Height of a strikethrough above the baseline, in ems (middle of the x-height of Times-like fonts). */
+export const STRIKE_RISE = 0.27;
+
+export type Tool = 'text' | 'number' | 'x' | 'underline' | 'strike';
 
 export const BLUE_INK = '#1b2a6b';
 export const BLACK = '#111111';
@@ -144,6 +151,9 @@ class AppState {
         const r = await textRuns(page).catch(() => []);
         runs.push(r);
         hints.push(...detectFillLines(i - 1, r, metrics));
+        const cells = await tableCells(page).catch(() => []);
+        hints.push(...cellHints(i - 1, cells, r, metrics));
+        hints.push(...detectLabelLines(i - 1, r, cells));
       }
       void this.formPdf?.loadingTask.destroy();
       this.formBytes = opened.bytes;
@@ -284,8 +294,14 @@ class AppState {
   }
 
   /** New text box whose first line sits at `baseline` (viewport space). */
-  private textBox(page: number, x: number, baseline: number, w: number, date = false): TextOverlay {
-    const fs = this.fontSize;
+  private textBox(
+    page: number,
+    x: number,
+    baseline: number,
+    w: number,
+    extra: Partial<Pick<TextOverlay, 'date' | 'numeric' | 'label' | 'fontSize' | 'noPlace' | 'datePart' | 'dateGroup'>> = {},
+  ): TextOverlay {
+    const fs = extra.fontSize ?? this.fontSize;
     const m = this.metrics!;
     return {
       id: newId('t'),
@@ -298,7 +314,7 @@ class AppState {
       text: '',
       fontSize: fs,
       color: this.color,
-      date,
+      ...extra,
     };
   }
 
@@ -307,15 +323,72 @@ class AppState {
     const { width } = this.pageSize(page);
     const left = Math.max(0, x - PAD_X);
     const w = Math.max(40, Math.min(220, width - left - 8));
-    this.add(this.textBox(page, left, y + this.fontSize * 0.3, w), true);
+    this.add(this.textBox(page, left, y + this.fontSize * 0.3, w, { numeric: this.tool === 'number' }), true);
   }
 
   addTextFromHint(h: FillHint) {
     if (!this.metrics) return;
-    // Sit slightly above the dots so they stay visible as an underline.
-    const box = this.textBox(h.page, h.x, h.y - 1.5, Math.max(h.w, 30), h.date);
+    const box = this.boxFromHint(h);
     this.add(box, true);
     return box;
+  }
+
+  /** The text box a hint turns into (not added yet). */
+  private boxFromHint(h: FillHint): TextOverlay {
+    // Number tool, or a line whose label/unit suggests a number ("… fő", "átlaga:").
+    const numeric = this.tool === 'number' || (h.numeric && !h.date);
+    const date = h.date && this.tool !== 'number';
+    const extra = {
+      date,
+      numeric,
+      label: h.label || this.labelAbove(h),
+      ...(date && h.noPlace ? { noPlace: true } : {}),
+      ...(date && h.dateGroup ? { datePart: h.datePart, dateGroup: h.dateGroup } : {}),
+    };
+    let box: TextOverlay;
+    if (h.box) {
+      // Empty table cell: one line in the middle of a short cell, or fill a tall cell.
+      const fontSize = Math.min(this.fontSize, Math.max(6, (h.box.h - 2) / 1.25));
+      box = this.textBox(h.page, h.box.x, h.y, h.box.w, { ...extra, fontSize });
+      // Only cells with room for 3+ lines get a multi-line box (e.g. "Notes").
+      if (h.box.h >= singleLineBoxHeight(fontSize) * 2.6) {
+        box.y = h.box.y;
+        box.h = h.box.h;
+      }
+    } else if (h.source === 'unit' || h.source === 'label') {
+      // Same baseline as the unit word ("… Ft") or the label ("Mellékletek száma:").
+      box = this.textBox(h.page, h.x, h.y, h.w, extra);
+    } else {
+      // Sit slightly above the dots so they stay visible as an underline.
+      box = this.textBox(h.page, h.x, h.y - 1.5, Math.max(h.w, 30), extra);
+    }
+    return box;
+  }
+
+  /** Fills every part of a split date line ("……év……hónap……nap") from one picked date. */
+  fillDateGroup(group: string, iso: string) {
+    if (!this.metrics) return;
+    for (const h of this.hints.filter((x) => x.dateGroup === group && x.datePart)) {
+      const text = datePartText(iso, h.datePart!);
+      const existing = this.overlays.find(
+        (o): o is TextOverlay => o.kind === 'text' && o.dateGroup === group && o.datePart === h.datePart,
+      );
+      if (existing) {
+        existing.text = text;
+        existing.isoDate = iso;
+      } else {
+        this.overlays.push({ ...this.boxFromHint(h), date: true, datePart: h.datePart, dateGroup: group, text, isoDate: iso });
+      }
+    }
+    this.commit();
+  }
+
+  /** For a continuation line without its own label: the label of the closest labelled line above. */
+  private labelAbove(h: FillHint): string {
+    const above = this.hints
+      .filter((o) => o.page === h.page && o.y < h.y && o.y > h.y - h.fontSize * 4 && o.label)
+      .sort((a, b) => b.y - a.y)[0];
+    return above?.label ?? '';
   }
 
   /** Hints not already covered by a text box. */
@@ -363,13 +436,16 @@ class AppState {
     return true;
   }
 
-  /** Snaps an underline to the baseline of nearby text, if any. */
-  underlineY(page: number, x1: number, x2: number, y: number): number {
+  /**
+   * Snaps an underline to just below the baseline of nearby text, or a
+   * strikethrough to the middle of its lowercase letters.
+   */
+  underlineY(page: number, x1: number, x2: number, y: number, strike = false): number {
     let best = y;
     let bestDist = 9;
     for (const r of this.runs[page] ?? []) {
       if (r.x > Math.max(x1, x2) || r.x + r.width < Math.min(x1, x2)) continue;
-      const lineY = r.y + r.fontSize * 0.14;
+      const lineY = strike ? r.y - r.fontSize * STRIKE_RISE : r.y + r.fontSize * 0.14;
       const d = Math.abs(lineY - y);
       if (d < bestDist) {
         bestDist = d;
@@ -478,7 +554,17 @@ class AppState {
         await new Promise((r) => setTimeout(r)); // let the UI update
       }
 
-      const bytes = await buildApplicationPdf({ form, pdfs, proofPages, font });
+      const attachments = [];
+      if (form) {
+        const data = buildFormData({ formName: this.formName, overlays, runs: this.runs, metrics: font.metrics });
+        attachments.push({
+          name: FORM_DATA_FILENAME,
+          bytes: new TextEncoder().encode(JSON.stringify(data, null, 2)),
+          mimeType: 'application/json',
+          description: 'Filled-in form fields (machine-readable)',
+        });
+      }
+      const bytes = await buildApplicationPdf({ form, pdfs, proofPages, font, attachments });
       this.busy = t('saving');
       const base = (this.formName ?? 'application').replace(/\.pdf$/i, '');
       const name = await saveFile(bytes, `${base} - beadando.pdf`);

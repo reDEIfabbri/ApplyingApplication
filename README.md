@@ -32,9 +32,21 @@ click *More info → Run anyway*; on macOS right-click the app → *Open*.
      jump to the next line, *Shift+Tab* goes back, *Shift+Enter* adds a new line
      inside a box. Click anywhere else on the page to put text there.
      Long text shrinks automatically to fit the box; drag the corner to resize.
+   - **Tables:** empty table cells are highlighted too (text fields, aligned
+     with the row's label). Cells that only contain a unit such as *Ft*, *fő*,
+     *óra*, *perc* get a number field in front of each unit.
+   - **Number (N):** like Text, but only digits and `+ - . , /` can be typed.
+     Lines that ask for a number (e.g. *… fő*, *… forint*, *átlaga:*) are
+     highlighted in orange and become number fields automatically. The
+     *123 / Abc* button on a selected box switches its type.
    - **X mark (X):** click to put an X into a checkbox; click it again to remove.
    - **Underline (U):** drag across a word ("underline the correct one").
-   - Green highlighted lines (e.g. *Kelt:*) offer a 📅 date picker.
+   - **Strikethrough (S):** drag across a word to cross it out ("cross out what
+     does not apply"). The line snaps to the middle of the printed letters.
+   - Green highlighted lines (e.g. *Kelt:*, *Születési ideje:*) offer a 📅 date
+     picker. On *……év……hónap……nap* lines one picked date fills all three blanks.
+   - A line or table row that is only a label ending in ":" (e.g. *Mellékletek
+     száma:*) gets a field right after the label.
 3. **Sign** – *Signature…*: choose a photo/scan of your signature on white
    paper. The white background is removed and the signature is placed above the
    signature line; drag/resize it if needed.
@@ -45,6 +57,45 @@ click *More info → Run anyway*; on macOS right-click the app → *Open*.
 
 Shortcuts: *Ctrl+Z* / *Ctrl+Y* undo/redo, *Delete* removes the selected mark,
 *Ctrl+mouse wheel* or *+*/*−* zooms.
+
+## Reading submissions automatically
+
+Every exported PDF contains an embedded file, **`form-fields.json`**, with
+everything written on the form, so submissions can be processed without OCR:
+
+```json
+{
+  "format": "application-assembler/form-fields",
+  "version": 1,
+  "form": "Jelentkezési lap_Régieknek_2026.pdf",
+  "fields": [
+    { "page": 1, "type": "text",   "label": "Jelentkező neve:", "value": "Kovács Anna", "rect": {…} },
+    { "page": 1, "type": "number", "label": "A jelentkezővel egy háztartásban élők:", "value": "4", "number": 4, "rect": {…} },
+    { "page": 1, "type": "date",   "label": "Kelt.:", "value": "Pécs, 2026. június 10.", "isoDate": "2026-06-10", "rect": {…} }
+  ],
+  "marks": [
+    { "page": 1, "type": "x", "text": "Szakkollégista státuszba jelentkezem", "textAfter": "vagy", "rect": {…} },
+    { "page": 1, "type": "underline", "text": "Államilag finanszírozott", "rect": {…} },
+    { "page": 1, "type": "strikethrough", "text": "költségtérítéses", "rect": {…} }
+  ],
+  "signatures": [{ "page": 1, "rect": {…} }]
+}
+```
+
+- `type` is `text`, `number` or `date`. `number` holds the parsed value
+  (Hungarian `3,85` and English `3.85` both work), or `null` if it is not a plain number.
+- `label` is the printed text before the field on the form (`null` if none was found).
+- Marks: for an X, `text` / `textAfter` are the printed words next to it (e.g. *Igen*);
+  for an underline or strikethrough, `text` is the marked words.
+- `rect` is in PDF points from the top-left corner of the page; `page` is 1-based.
+
+Extract it with e.g. `pdfdetach -save 1 -o form-fields.json submission.pdf`
+(poppler-utils) or in Python:
+
+```python
+from pypdf import PdfReader
+data = PdfReader("submission.pdf").attachments["form-fields.json"][0]
+```
 
 ## Development
 
@@ -98,3 +149,9 @@ export CARGO_TARGET_DIR=$C/target   # before running `npm run tauri ...`
 
 The bundled font *Liberation Serif* is licensed under the SIL Open Font License
 ([src/assets/fonts/LiberationSerif-LICENSE.txt](src/assets/fonts/LiberationSerif-LICENSE.txt)).
+The UI heading font *Oswald* is also licensed under the SIL Open Font License
+([src/assets/fonts/Oswald-LICENSE.txt](src/assets/fonts/Oswald-LICENSE.txt)).
+The title font *Libel Suit* (© Typodermic Fonts Inc.) is a free font, used under
+Typodermic's licence, as on the Collegium Seraphicum website.
+The colours, fonts and the Tau emblem come from the Collegium Seraphicum website
+(<https://seraphicum.hu>).

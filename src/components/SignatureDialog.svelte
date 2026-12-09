@@ -101,15 +101,15 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(20, 25, 40, 0.35);
+    background: rgba(46, 35, 29, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 70;
   }
   .modal {
-    background: #fff;
-    border-radius: 10px;
+    background: var(--panel);
+    border-radius: var(--radius);
     padding: 20px;
     width: min(520px, 94vw);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
@@ -131,12 +131,12 @@
     justify-content: center;
     cursor: pointer;
     overflow: hidden;
-    background: #fafbfd;
+    background: #fff;
   }
   .preview.checker {
     background-color: #fff;
-    background-image: linear-gradient(45deg, #eef0f4 25%, transparent 25%), linear-gradient(-45deg, #eef0f4 25%, transparent 25%),
-      linear-gradient(45deg, transparent 75%, #eef0f4 75%), linear-gradient(-45deg, transparent 75%, #eef0f4 75%);
+    background-image: linear-gradient(45deg, #efe4d2 25%, transparent 25%), linear-gradient(-45deg, #efe4d2 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #efe4d2 75%), linear-gradient(-45deg, transparent 75%, #efe4d2 75%);
     background-size: 16px 16px;
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
   }

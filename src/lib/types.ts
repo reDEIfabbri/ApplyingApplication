@@ -34,7 +34,20 @@ export interface TextOverlay extends OverlayBase {
   color: Rgb;
   /** Created from a date line ("Kelt:", "Dátum:") – offers a date picker. */
   date?: boolean;
+  /** Number field: only digits and number punctuation can be typed. */
+  numeric?: boolean;
+  /** Label printed before the field on the form (from fill-line detection). */
+  label?: string;
+  /** ISO date chosen in the date picker, if the text still shows it. */
+  isoDate?: string;
+  /** Date field without a place prefix (e.g. "Születési ideje:"). */
+  noPlace?: boolean;
+  /** Part of a split date line ("……év……hónap……nap"); the parts share `dateGroup`. */
+  datePart?: DatePart;
+  dateGroup?: string;
 }
+
+export type DatePart = 'year' | 'month' | 'day';
 
 export interface XOverlay extends OverlayBase {
   kind: 'x';
@@ -45,8 +58,11 @@ export interface XOverlay extends OverlayBase {
   color: Rgb;
 }
 
+/** A line under (or, with `strike`, through) printed text. */
 export interface UnderlineOverlay extends OverlayBase {
   kind: 'underline';
+  /** Strikethrough: the line goes through the middle of the letters ("a nem kívánt rész törlendő"). */
+  strike?: boolean;
   x1: number;
   x2: number;
   y: number;
@@ -104,5 +120,21 @@ export interface FillHint {
   w: number;
   /** Font size of the dots, used to size the text box. */
   fontSize: number;
+  /** Text printed before the line on the form, e.g. "Jelentkező neve:". */
+  label: string;
   date: boolean;
+  /** The label/unit suggests a number ("... fő", "átlaga:", "Évfolyam:"). */
+  numeric: boolean;
+  /** Date without a place prefix (birth date). */
+  noPlace?: boolean;
+  /** Part of a split date line ("……év……hónap……nap"), see TextOverlay. */
+  datePart?: DatePart;
+  dateGroup?: string;
+  /**
+   * Where it came from: a dotted line, an empty table cell, the space before a
+   * unit in a cell, or the free space after a label ending in ":".
+   */
+  source?: 'line' | 'cell' | 'unit' | 'label';
+  /** Empty table cell: the whole writable area of the cell. */
+  box?: { x: number; y: number; w: number; h: number };
 }

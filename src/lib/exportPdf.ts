@@ -46,6 +46,8 @@ export interface ExportInput {
   /** Proof pages in submission order. */
   proofPages: OutputPage[];
   font: { bytes: Uint8Array; metrics: FontMetrics };
+  /** Files embedded into the PDF (e.g. the machine-readable form data). */
+  attachments?: { name: string; bytes: Uint8Array; mimeType: string; description: string }[];
 }
 
 function hexToRgb(hex: string) {
@@ -242,5 +244,14 @@ export async function buildApplicationPdf(input: ExportInput): Promise<Uint8Arra
   }
 
   if (out.getPageCount() === 0) out.addPage([A4_W, A4_H]);
+  const now = new Date();
+  for (const a of input.attachments ?? []) {
+    await out.attach(a.bytes, a.name, {
+      mimeType: a.mimeType,
+      description: a.description,
+      creationDate: now,
+      modificationDate: now,
+    });
+  }
   return out.save({ useObjectStreams: true });
 }

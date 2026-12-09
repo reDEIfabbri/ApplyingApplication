@@ -35,8 +35,10 @@
     } else if (!mod && !e.altKey) {
       const k = e.key.toLowerCase();
       if (k === 't') app.tool = 'text';
+      else if (k === 'n') app.tool = 'number';
       else if (k === 'x') app.tool = 'x';
       else if (k === 'u') app.tool = 'underline';
+      else if (k === 's') app.tool = 'strike';
       else if (k === '+' || k === '=') app.zoom = Math.min(3, app.zoom + 0.15);
       else if (k === '-') app.zoom = Math.max(0.5, app.zoom - 0.15);
     }
@@ -130,8 +132,8 @@
     gap: 12px;
     align-items: flex-start;
     padding: 10px 12px 10px 16px;
-    border-radius: 8px;
-    background: #fff;
+    border-radius: 10px;
+    background: var(--panel);
     border: 1px solid var(--border);
     border-left: 5px solid var(--accent);
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
@@ -154,7 +156,7 @@
     gap: 12px;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.6);
+    background: rgba(246, 239, 225, 0.7);
     z-index: 60;
     font-size: 16px;
     font-weight: 600;
@@ -175,15 +177,15 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(20, 25, 40, 0.35);
+    background: rgba(46, 35, 29, 0.4);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 70;
   }
   .modal {
-    background: #fff;
-    border-radius: 10px;
+    background: var(--panel);
+    border-radius: var(--radius);
     padding: 20px;
     width: min(440px, 92vw);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);

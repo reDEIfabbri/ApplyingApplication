@@ -1,13 +1,16 @@
 <script lang="ts">
   import { app, BLACK, BLUE_INK, type Tool } from '../lib/app.svelte';
   import { i18n, t, type StringKey } from '../lib/i18n.svelte';
+  import tau from '../assets/images/tau.png';
 
   let formInput: HTMLInputElement;
 
   const tools: { id: Tool; label: StringKey; hint: StringKey; icon: string; key: string }[] = [
     { id: 'text', label: 'toolText', hint: 'toolTextHint', icon: 'T', key: 'T' },
+    { id: 'number', label: 'toolNumber', hint: 'toolNumberHint', icon: '123', key: 'N' },
     { id: 'x', label: 'toolX', hint: 'toolXHint', icon: '✕', key: 'X' },
     { id: 'underline', label: 'toolUnderline', hint: 'toolUnderlineHint', icon: 'U̲', key: 'U' },
+    { id: 'strike', label: 'toolStrike', hint: 'toolStrikeHint', icon: 'S̶', key: 'S' },
   ];
 
   const current = $derived(tools.find((x) => x.id === app.tool)!);
@@ -35,7 +38,7 @@
 
 <header>
   <div class="row">
-    <strong class="title">{t('appTitle')}</strong>
+    <strong class="title"><img src={tau} alt="" />{t('appTitle')}</strong>
     <button onclick={() => formInput.click()}>📄 {hasForm ? t('replaceForm') : t('openForm')}</button>
     <input
       bind:this={formInput}
@@ -110,7 +113,7 @@
   {#if hasForm}
     <div class="row sub">
       <span class="tip">{t(current.hint)}</span>
-      {#if app.tool === 'text' && app.hints.length}
+      {#if (app.tool === 'text' || app.tool === 'number') && app.hints.length}
         <label class="check"><input type="checkbox" bind:checked={app.showHints} /> {t('showHints')}</label>
       {/if}
     </div>
@@ -121,7 +124,7 @@
   header {
     grid-column: 1 / -1;
     background: var(--panel);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 4px solid var(--taupe);
     padding: 8px 12px;
     display: flex;
     flex-direction: column;
@@ -136,7 +139,17 @@
   }
   .title {
     margin-right: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     color: var(--accent);
+    font-family: var(--title-font);
+    font-weight: normal;
+    font-size: 22px;
+  }
+  .title img {
+    height: 28px;
+    width: auto;
   }
   .sep {
     width: 1px;
