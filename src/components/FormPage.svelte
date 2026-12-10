@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { app, newId, X_SIZE } from '../lib/app.svelte';
-  import { drag } from '../lib/drag';
+  import { drag, onTap } from '../lib/drag';
   import { viewportSize } from '../lib/geometry';
   import { t } from '../lib/i18n.svelte';
   import { renderPage } from '../lib/pdfjs';
@@ -59,11 +59,13 @@
     const p = point(e);
     app.selectedId = null;
     if (app.tool === 'text' || app.tool === 'number') {
-      e.preventDefault();
-      (document.activeElement as HTMLElement | null)?.blur();
-      app.addTextAt(index, p.x, p.y);
+      if (e.pointerType === 'mouse') e.preventDefault(); // keep focus handling ours; touch must still scroll
+      onTap(e, () => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        app.addTextAt(index, p.x, p.y);
+      });
     } else if (app.tool === 'x') {
-      app.add({ id: newId('x'), kind: 'x', page: index, x: p.x, y: p.y, size: X_SIZE, color: app.color });
+      onTap(e, () => app.add({ id: newId('x'), kind: 'x', page: index, x: p.x, y: p.y, size: X_SIZE, color: app.color }));
     } else if (app.tool === 'underline' || app.tool === 'strike') {
       const strike = app.tool === 'strike';
       e.preventDefault();
@@ -73,10 +75,11 @@
         (_dx, _dy, ev) => {
           if (draft) draft.x2 = point(ev).x;
         },
-        () => {
+        (_moved, cancelled) => {
           const d = draft;
           draft = null;
-          if (!d || Math.abs(d.x2 - d.x1) < 4) return;
+          // Cancelled: the browser started scrolling, or a second finger came down (pinch).
+          if (!d || cancelled || Math.abs(d.x2 - d.x1) < 4) return;
           const x1 = Math.max(0, Math.min(d.x1, d.x2));
           const x2 = Math.min(size.width, Math.max(d.x1, d.x2));
           const y = app.underlineY(index, x1, x2, d.y, strike);
@@ -108,9 +111,9 @@
           o.y = start.y + my;
         }
       },
-      (moved) => {
+      (moved, cancelled) => {
         if (moved) app.commit();
-        else if (o.kind === 'x' && app.tool === 'x') app.remove(o.id);
+        else if (!cancelled && o.kind === 'x' && app.tool === 'x') app.remove(o.id);
       },
     );
   }
@@ -162,10 +165,12 @@
           ? `left:${h.box.x * zoom}px;top:${h.box.y * zoom}px;width:${h.box.w * zoom}px;height:${h.box.h * zoom}px`
           : `left:${h.x * zoom}px;top:${(h.y - h.fontSize * 0.9) * zoom}px;width:${h.w * zoom}px;height:${h.fontSize * 1.1 * zoom}px`}
         onpointerdown={(e) => {
-          e.preventDefault();
+          if (e.pointerType === 'mouse') e.preventDefault();
           e.stopPropagation();
-          (document.activeElement as HTMLElement | null)?.blur();
-          app.addTextFromHint(h);
+          onTap(e, () => {
+            (document.activeElement as HTMLElement | null)?.blur();
+            app.addTextFromHint(h);
+          });
         }}
         aria-label={t('toolText')}
       ></button>
@@ -257,6 +262,11 @@
   .layer.tool-strike {
     cursor: crosshair;
   }
+  /* Touch: a horizontal drag draws the line, a vertical one still scrolls the page. */
+  .layer.tool-underline,
+  .layer.tool-strike {
+    touch-action: pan-y;
+  }
   .hint {
     position: absolute;
     padding: 0;
@@ -280,6 +290,7 @@
   .mark {
     position: absolute;
     cursor: move;
+    touch-action: none; /* dragging a mark moves it instead of scrolling */
   }
   .mark.selected {
     outline: 1px dashed var(--accent);
@@ -314,6 +325,9 @@
     border-radius: 2px;
     cursor: nwse-resize;
   }
+  .resize {
+    touch-action: none;
+  }
   .del {
     position: absolute;
     padding: 0;
@@ -324,6 +338,27 @@
     color: var(--danger);
     border-color: var(--danger);
     z-index: 5;
+  }
+  /* Touch screens: finger-sized handles and hit areas. */
+  @media (pointer: coarse) {
+    .mark::before {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+    .resize {
+      right: -16px;
+      bottom: -16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+    }
+    .del {
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+      margin-top: -14px;
+    }
   }
   .draft {
     position: absolute;

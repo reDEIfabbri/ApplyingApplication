@@ -81,6 +81,22 @@ Applied to every raster image during export (photos/scans of proofs, signature):
 * **"Generate Application PDF"** writes the filled form (overlays drawn permanently into the page content) followed by all ordered proof pages into one multi-page `.pdf`.
 * After export, the app shows the final **file size** and warns if it exceeds **20 MB**, a common email attachment limit.
 
+### 3.7. Machine-Readable Field Data
+* The exported PDF embeds `form-fields.json` (PDF file attachment) listing every filled field with its **type** (`text` / `number` / `date`), detected **label**, **value**, parsed **number** / **ISO date**, page and position, plus X marks, underlines and strikethroughs with the printed text next to / under them, and signature positions.
+* Purpose: submissions can be processed automatically without OCR or guessing.
+
+### 3.8. Touch Screens (2-in-1 Laptops, Tablets)
+The app must be fully usable with a finger only, without a mouse or physical keyboard (e.g. a Windows 2-in-1 in tablet mode, using the on-screen keyboard).
+* **Taps, not presses:** with touch or pen, fields, X marks and text boxes are created (or opened for editing) only on a **tap**, i.e. lifting the finger without moving it (about 10 px of tolerance). A finger that starts scrolling or pinching never creates anything. With a mouse they still react immediately on press.
+* **Scrolling vs. dragging:** a finger drag on empty paper scrolls the form. A drag that starts on a placed mark, a text box's move grip, or a resize handle moves/resizes it instead of scrolling. With the Underline / Strikethrough tool a **horizontal** drag draws the line while a vertical one still scrolls.
+* **Pinch to zoom:** two fingers zoom the form (0.5×–3×), keeping the point between the fingers in place. The window itself never pinch-zooms, so the toolbar keeps its size.
+* **Finger-sized targets** on touch screens (`pointer: coarse`): buttons at least about 40 px high, resize handles and the move grip about 30–40 px, invisible enlarged hit areas around small marks (X, underlines). Mouse screens keep the compact look.
+* **No browser long-press menu:** a long press (or right click) does not open the WebView's context menu, whose *Reload* would discard the filled form. Text fields keep it for copy/paste.
+* Every action has an on-screen control, so no physical keys are required: tools, undo/redo, zoom, delete (✕ on the selected item), page order (↑ / ↓), text/number toggle and date picker. Number fields request the on-screen number pad (`inputmode="decimal"`); Enter jumps to the next field.
+* Dragging pages in the page tray uses the system's drag-and-drop, which may be unreliable with touch; the ↑ / ↓ buttons are the touch-friendly way to reorder.
+* Not yet: taking the signature photo directly with the tablet's camera (the photo is taken with the Camera app and then chosen as a file).
+
+
 ---
 
 ## 4. Nice-to-Have Features
@@ -94,10 +110,6 @@ Applied to every raster image during export (photos/scans of proofs, signature):
 
 ### 4.2. Automatic White-Background Removal for Signatures
 * One-click (or automatic) threshold filter that turns near-white pixels **transparent** and boosts ink contrast, so the signature sits naturally over the dotted line without a white rectangle.
-
-### 3.7. Machine-Readable Field Data
-* The exported PDF embeds `form-fields.json` (PDF file attachment) listing every filled field with its **type** (`text` / `number` / `date`), detected **label**, **value**, parsed **number** / **ISO date**, page and position, plus X marks, underlines and strikethroughs with the printed text next to / under them, and signature positions.
-* Purpose: submissions can be processed automatically without OCR or guessing.
 
 ### 4.3. Same-Value Linking
 * The user can link two text boxes so they share a value (e.g. *Jelentkező neve* and *Alulírott ……* in the declaration paragraph).

@@ -58,6 +58,12 @@ click *More info → Run anyway*; on macOS right-click the app → *Open*.
 Shortcuts: *Ctrl+Z* / *Ctrl+Y* undo/redo, *Delete* removes the selected mark,
 *Ctrl+mouse wheel* or *+*/*−* zooms.
 
+**Touch screens** (e.g. a 2-in-1 laptop in tablet mode) work without mouse or
+keyboard: tap a highlighted field to write (the on-screen keyboard opens), drag
+with one finger to scroll, pinch with two fingers to zoom the form, and drag a
+mark or a box's ⠿ grip to move it. Underlines and strikethroughs are drawn with
+a horizontal finger swipe. Reorder pages with the ↑ / ↓ buttons.
+
 ## Reading submissions automatically
 
 Every exported PDF contains an embedded file, **`form-fields.json`**, with

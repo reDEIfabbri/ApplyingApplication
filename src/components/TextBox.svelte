@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import { app } from '../lib/app.svelte';
   import { datePartText, formatHungarianDate, todayIso } from '../lib/dates';
-  import { drag } from '../lib/drag';
+  import { drag, onTap } from '../lib/drag';
   import { FORM_FONT_FAMILY } from '../lib/font';
   import { NUMBER_CHARS, sanitizeNumber } from '../lib/formData';
   import { t } from '../lib/i18n.svelte';
@@ -93,9 +93,9 @@
         o.x = x0 + dx / zoom;
         o.y = y0 + dy / zoom;
       },
-      (moved) => {
+      (moved, cancelled) => {
         if (moved) app.commit();
-        else void startEditing();
+        else if (!cancelled) void startEditing();
       },
     );
   }
@@ -161,8 +161,9 @@
   onpointerdown={(e) => {
     e.stopPropagation();
     if (!editing) {
-      e.preventDefault();
-      void startEditing();
+      // Mouse: edit at once. Touch: only on a tap, so a finger can scroll across filled boxes.
+      if (e.pointerType === 'mouse') e.preventDefault();
+      onTap(e, () => void startEditing());
     }
   }}
 >
@@ -205,7 +206,7 @@
     <button
       class="typebtn"
       class:on={o.numeric}
-      style="right:{o.date ? 46 : 24}px"
+      style="--slot:{o.date ? 2 : 1}"
       title={o.numeric ? t('toText') : t('toNumber')}
       tabindex="-1"
       onpointerdown={(e) => {
@@ -279,6 +280,10 @@
     white-space: pre-wrap;
     overflow-wrap: break-word;
   }
+  .grip,
+  .resize {
+    touch-action: none; /* dragging moves / resizes instead of scrolling */
+  }
   .grip {
     position: absolute;
     left: -18px;
@@ -308,16 +313,20 @@
     border-radius: 2px;
     cursor: nwse-resize;
   }
+  .tbox {
+    --btn: 20px;
+    --btn-font: 11px;
+  }
   .del,
   .datebtn,
   .typebtn {
     position: absolute;
-    top: -24px;
+    top: calc(-1 * var(--btn) - 4px);
     padding: 0;
-    width: 20px;
-    height: 20px;
+    width: var(--btn);
+    height: var(--btn);
     justify-content: center;
-    font-size: 11px;
+    font-size: var(--btn-font);
     font-family: system-ui, sans-serif;
   }
   .del {
@@ -326,13 +335,38 @@
     border-color: var(--danger);
   }
   .datebtn {
-    right: 22px;
+    right: calc(var(--btn) + 2px);
   }
   .typebtn {
+    right: calc(var(--slot, 1) * (var(--btn) + 3px));
     width: auto;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: calc(var(--btn-font) - 1px);
     font-weight: 700;
+  }
+  /* Touch screens: finger-sized handles and buttons. */
+  @media (pointer: coarse) {
+    .tbox {
+      --btn: 34px;
+      --btn-font: 15px;
+    }
+    .grip {
+      left: -38px;
+      width: 32px;
+      height: 40px;
+      font-size: 22px;
+      border-radius: 6px;
+    }
+    .resize {
+      right: -15px;
+      bottom: -15px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+    }
+    .typebtn {
+      padding: 0 8px;
+    }
   }
   .typebtn.on {
     color: #b06000;

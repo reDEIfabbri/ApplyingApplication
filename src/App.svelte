@@ -70,6 +70,12 @@
     if (!e.relatedTarget) dragging = false;
   }}
   ondrop={onDrop}
+  oncontextmenu={(e) => {
+    // The WebView's own menu (also opened by a long press on touch screens) offers
+    // "Reload", which would throw away the filled form. Text fields keep it for copy/paste.
+    const el = e.target as HTMLElement | null;
+    if (!el?.closest('textarea, input')) e.preventDefault();
+  }}
 />
 
 <div class="layout" class:dragging>

@@ -72,6 +72,12 @@ h3 {
   box-sizing: border-box;
 }
 
+/* Touch: pinching must not zoom the whole window (the form has its own pinch zoom). */
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
 html,
 body,
 #app {
@@ -133,4 +139,20 @@ button.icon {
 input,
 select {
   font: inherit;
+}
+
+/* Touch screens: finger-sized buttons (about 40 px). */
+@media (pointer: coarse) {
+  button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  button.icon {
+    min-width: 40px;
+    justify-content: center;
+  }
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+  }
 }
